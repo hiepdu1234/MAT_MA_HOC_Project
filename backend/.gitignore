@@ -1,0 +1,85 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Terraform
+# Ignore all local Terraform working dirs anywhere (providers, plugins, etc.)
+**/.terraform/**
+# Ignore local state files anywhere
+*.tfstate
+*.tfstate.*
+# Ignore local crash logs and override files
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# Keep the lock file under version control (recommended)
+!.terraform.lock.hcl
+*.tfplan
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+.venv/
+UserService/venv/
+TripService/venv/
+DriverService/venv/
+LocationService/venv/
+PaymentService/venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Keep only one project copy in the repo
+backend/
+
+# Logs
+*.log
+logs/
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+credentials.json
+service-account.json
+
+# Temporary deployment scripts
+deploy-fix-*.sh
+deploy-fix-*.ps1
+
+# Security and cleanup docs (temporary)
+SECURITY_CLEANUP.md
+GIT_HISTORY_CLEANED.md
+
+# Claude Code AI
+.claude/
+CLAUDE.md
+
+# Terraform variables (contains secrets)
+terraform.tfvars
+*.tfvars

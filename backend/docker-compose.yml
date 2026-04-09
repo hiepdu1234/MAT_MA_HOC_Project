@@ -1,0 +1,150 @@
+services:
+
+  # ----------------------------------------------
+  #  CÁC DATABASE
+  # ----------------------------------------------
+  mongodb:
+    image: mongo:7.0
+    container_name: uitgo-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER} 
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD} 
+      MONGO_INITDB_DATABASE: uitgo_db 
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - uitgo-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: uitgo-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - uitgo-net
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: uitgo-postgres
+    restart: always
+    ports:
+      - "5432:5432"
+    env_file:
+      - .env
+    environment:
+      # Sửa lại cho đúng chuẩn Postgres, không dùng biến của Mongo nữa
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - uitgo-net
+
+  # ----------------------------------------------
+  #  CÁC MICROSERVICES
+  # ----------------------------------------------
+  locationservice: 
+    build: ./LocationService
+    container_name: uitgo-locationservice
+    restart: always
+    ports:
+      - "8001:8000" 
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - uitgo-net
+
+  tripservice:
+    build: ./TripService
+    container_name: uitgo-tripservice
+    restart: always
+    ports:
+      - "8002:8000"
+    env_file:
+      - .env
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/uitgo_trips?authSource=admin 
+      - LOCATION_SERVICE_URL=http://locationservice:8000 
+      - DRIVER_SERVICE_URL=http://driverservice:8000 
+      - PAYMENT_SERVICE_URL=http://paymentservice:8000
+      - USER_SERVICE_URL=${USER_SERVICE_BASE_URL}
+    depends_on:
+      - mongodb
+      - locationservice 
+      - driverservice
+      - userservice
+    networks:
+      - uitgo-net
+
+  driverservice:
+    build: ./DriverService
+    container_name: uitgo-driverservice
+    restart: always
+    ports:
+      - "8003:8000"
+    env_file:
+      - .env
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/uitgo_drivers?authSource=admin 
+      - LOCATION_SERVICE_URL=http://locationservice:8000 
+      - PAYMENT_SERVICE_URL=http://paymentservice:8000
+    depends_on:
+      - mongodb
+      - locationservice 
+    networks:
+      - uitgo-net
+
+  paymentservice:
+    build: ./PaymentService
+    container_name: uitgo-paymentservice
+    restart: unless-stopped 
+    ports:
+      - "8004:8000"
+    env_file:
+      - .env
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/uitgo_payments?authSource=admin
+      - DRIVER_SERVICE_URL=http://driverservice:8000
+      - TRIP_SERVICE_URL=http://tripservice:8000
+    depends_on:
+      - mongodb
+    networks:
+      - uitgo-net
+
+  userservice: 
+    build: ./UserService
+    container_name: uitgo-userservice
+    restart: always
+    ports:
+      - "8005:8000"
+    env_file:
+      - .env    # ĐÂY LÀ CHÌA KHÓA GIẢI QUYẾT VẤN ĐỀ
+    environment:
+      - DRIVER_SERVICE_URL=http://driverservice:8000 
+    depends_on:
+      - postgres
+      - driverservice
+    networks:
+      - uitgo-net
+
+# Nơi lưu trữ data
+volumes:
+  mongodb_data:
+  redis_data:
+  postgres_data:
+
+# Mạng ảo chung
+networks:
+  uitgo-net:
+    driver: bridge
